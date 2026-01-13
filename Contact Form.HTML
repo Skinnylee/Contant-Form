@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Accessible Contact Form</title>
+  <style>
+    /* CSS Variables for easy color management */
+    :root {
+      --primary-color: #1a73e8; /* Accessible blue */
+      --error-color: #d93025;   /* Red for errors */
+      --border-radius: 10px;    /* Consistent border radius */
+      --background-color: #ffffff;
+      --text-color: #000000;
+    }
+
+    /* Basic body styling */
+    body {
+      font-family: Arial, sans-serif;
+      background-color: var(--background-color);
+      color: var(--text-color);
+      margin: 20px auto;
+      max-width: 600px;
+      line-height: 1.6;
+    }
+
+    h1 {
+      color: var(--primary-color);
+      text-align: center;
+    }
+
+    /* Form element styling */
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: var(--border-radius);
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+      font-size: 1em;
+    }
+
+    /* Focus styles for accessibility */
+    input:focus, textarea:focus, select:focus {
+      outline: 3px solid var(--primary-color);
+    }
+
+    /* Error message styling */
+    .error {
+      color: var(--error-color);
+      font-size: 0.9em;
+      margin-top: 3px;
+    }
+
+    /* Fieldset and legend for grouping radio buttons */
+    fieldset {
+      border: 1px solid #ccc;
+      border-radius: var(--border-radius);
+      padding: 15px;
+      margin-top: 20px;
+    }
+
+    legend {
+      font-weight: bold;
+    }
+
+    /* Buttons styling */
+    button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      background-color: var(--primary-color);
+      color: #fff;
+      border: none;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      font-size: 1em;
+    }
+
+    button:hover, button:focus {
+      background-color: #155ab6;
+    }
+
+    /* Responsive images */
+    img {
+      max-width: 100%;
+      height: auto;
+      border-radius: var(--border-radius);
+    }
+
+    /* Print styles: hide interactive elements */
+    @media print {
+      button, .interactive {
+        display: none;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+  <h1>Contact Us</h1>
+
+  <!-- Contact form using POST method for secure data submission -->
+  <form id="contactForm" method="POST" action="/submit_form" aria-label="Contact form">
+
+    <!-- Name input -->
+    <label for="name">Full Name *</label>
+    <input type="text" id="name" name="name" required aria-describedby="nameError" />
+    <span id="nameError" class="error" aria-live="polite"></span>
+
+    <!-- Email input with HTML5 email validation -->
+    <label for="email">Email Address *</label>
+    <input type="email" id="email" name="email" required aria-describedby="emailError" />
+    <span id="emailError" class="error" aria-live="polite"></span>
+
+    <!-- Phone input with pattern enforcing exactly 10 digits -->
+    <label for="phone">Phone Number *</label>
+    <input type="text" id="phone" name="phone" pattern="\d{10}" maxlength="10" placeholder="10 digits only" required aria-describedby="phoneError" />
+    <span id="phoneError" class="error" aria-live="polite"></span>
+
+    <!-- Message textarea -->
+    <label for="message">Message *</label>
+    <textarea id="message" name="message" rows="5" required aria-describedby="messageError"></textarea>
+    <span id="messageError" class="error" aria-live="polite"></span>
+
+    <!-- Preferred contact method radio buttons grouped in a fieldset -->
+    <fieldset>
+      <legend>Preferred Contact Method *</legend>
+      <label><input type="radio" name="contactMethod" value="Email" required /> Email</label>
+      <label><input type="radio" name="contactMethod" value="Phone" /> Phone</label>
+      <label><input type="radio" name="contactMethod" value="Both" /> Both</label>
+      <span id="contactMethodError" class="error" aria-live="polite"></span>
+    </fieldset>
+
+    <!-- Inquiry type dropdown menu -->
+    <label for="inquiryType">Inquiry Type *</label>
+    <select id="inquiryType" name="inquiryType" required aria-describedby="inquiryTypeError">
+      <option value="" disabled selected>Select an option</option>
+      <option value="General Inquiry">General Inquiry</option>
+      <option value="Support Request">Support Request</option>
+      <option value="Feedback">Feedback</option>
+    </select>
+    <span id="inquiryTypeError" class="error" aria-live="polite"></span>
+
+    <!-- Submit and Preview buttons -->
+    <button type="submit">Submit</button>
+    <button type="button" id="previewBtn" class="interactive">Preview</button>
+
+  </form>
+
+  <!-- Preview section hidden by default -->
+  <section id="previewSection" style="margin-top: 30px; display:none;">
+    <h2>Preview Your Submission</h2>
+    <p><strong>Name:</strong> <span id="previewName"></span></p>
+    <p><strong>Email:</strong> <span id="previewEmail"></span></p>
+    <p><strong>Phone:</strong> <span id="previewPhone"></span></p>
+    <p><strong>Message:</strong> <span id="previewMessage"></span></p>
+    <p><strong>Preferred Contact Method:</strong> <span id="previewContactMethod"></span></p>
+    <p><strong>Inquiry Type:</strong> <span id="previewInquiryType"></span></p>
+  </section>
+
+  <script>
+    // JavaScript for client-side validation and preview feature
+
+    const form = document.getElementById('contactForm');
+    const previewBtn = document.getElementById('previewBtn');
+    const previewSection = document.getElementById('previewSection');
+
+    // Error message elements
+    const errors = {
+      name: document.getElementById('nameError'),
+      email: document.getElementById('emailError'),
+      phone: document.getElementById('phoneError'),
+      message: document.getElementById('messageError'),
+      contactMethod: document.getElementById('contactMethodError'),
+      inquiryType: document.getElementById('inquiryTypeError'),
+    };
+
+    // Clear all error messages
+    function clearErrors() {
+      Object.values(errors).forEach(errorSpan => errorSpan.textContent = '');
+    }
+
+    // Validate form fields with custom messages
+    function validateForm() {
+      clearErrors();
+      let valid = true;
+
+      if (!form.name.value.trim()) {
+        errors.name.textContent = 'Please enter your full name.';
+        valid = false;
+      }
+
+      if (!form.email.checkValidity()) {
+        errors.email.textContent = 'Please enter a valid email address.';
+        valid = false;
+      }
+
+      const phonePattern = /^\d{10}$/;
+      if (!phonePattern.test(form.phone.value)) {
+        errors.phone.textContent = 'Phone number must be exactly 10 digits.';
+        valid = false;
+      }
+
+      if (!form.message.value.trim()) {
+        errors.message.textContent = 'Please enter a message.';
+        valid = false;
+      }
+
+      if (!form.contactMethod.value) {
+        errors.contactMethod.textContent = 'Please select a preferred contact method.';
+        valid = false;
+      }
+
+      if (!form.inquiryType.value) {
+        errors.inquiryType.textContent = 'Please select an inquiry type.';
+        valid = false;
+      }
+
+      return valid;
+    }
+
+    // Display preview of entered data without submitting form
+    previewBtn.addEventListener('click', () => {
+      if (!validateForm()) {
+        previewSection.style.display = 'none';
+        return;
+      }
+      document.getElementById('previewName').textContent = form.name.value;
+      document.getElementById('previewEmail').textContent = form.email.value;
+      document.getElementById('previewPhone').textContent = form.phone.value;
+      document.getElementById('previewMessage').textContent = form.message.value;
+      document.getElementById('previewContactMethod').textContent = form.contactMethod.value;
+      document.getElementById('previewInquiryType').textContent = form.inquiryType.value;
+      previewSection.style.display = 'block';
+    });
+
+    // Validate on submit and prevent submission if invalid
+    form.addEventListener('submit', (e) => {
+      if (!validateForm()) {
+        e.preventDefault();
+        previewSection.style.display = 'none';
+      }
+    });
+  </script>
+
+</body>
+</html>
